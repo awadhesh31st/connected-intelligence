@@ -5,9 +5,11 @@ A **Turborepo + pnpm** monorepo with two AI products that share the same core pa
 - **A chatbot widget** (`@chatbot/ui`) — an embeddable, configurable chat widget for any React app, demoed in `apps/demo`.
 - **Ask This Page** (`apps/extension`) — a Chrome extension that answers questions about the page you're viewing and shows you exactly where each answer came from.
 
-Both use **Google Gemini** and **Perplexity Sonar** for AI, called server-side from Next.js API routes.
+Both use the server-selected OpenAI `gpt-6-luna` model. The API key stays in the Next.js backend; the browser and extension do not select a provider or receive the key.
 
 The chat widget is also validated by a separate, synthetic [A11yStream integration](docs/a11ystream-integration.md). The test tooling is not included in the application runtime.
+
+The [OpenAI-only architecture and deployment notes](docs/openai-only-architecture.md) cover model selection, secret handling, cost controls, and the remaining live checks.
 
 ## Structure
 
@@ -18,7 +20,7 @@ apps/
 
 packages/
   core/         Types, ContextEngine, state, error handling — shared by everything
-  providers/    Google Gemini + Perplexity adapters (Registry + Adapter pattern)
+  providers/    OpenAI adapter and provider registry
   ui/           React chat widget components, hooks, theme system
   tsconfig/     Shared TypeScript configs
 ```
@@ -30,8 +32,8 @@ packages/
 | `/` | Landing page |
 | `/products` | Product catalog — Ask This Page + chatbot widget |
 | `/products/[slug]` | Product detail page, data-driven from `apps/demo/src/lib/products-data.tsx` |
-| `/ecommerce` | Chatbot demo — Google Gemini |
-| `/portfolio` | Chatbot demo — Perplexity Sonar |
+| `/ecommerce` | Chatbot demo — OpenAI |
+| `/portfolio` | Chatbot demo — OpenAI |
 | `/api/chat` | Streaming chat endpoint for the widget |
 | `/api/page-qa` | Backend for the Ask This Page extension — requires a device bearer token (see below) |
 | `/api/extension/register` | Issues a new anonymous device token for the extension |
@@ -44,7 +46,7 @@ Every route shares a global header/footer (`apps/demo/src/components/`) with act
 |---|---|
 | Monorepo | Turborepo, pnpm workspaces |
 | Language | TypeScript |
-| AI | Vercel AI SDK, Google Gemini, Perplexity Sonar |
+| AI | Vercel AI SDK, OpenAI GPT-6 Luna |
 | Web app | Next.js 15, React 19, Tailwind CSS |
 | Extension | Vite + `@crxjs/vite-plugin`, React 19 |
 | Database | Postgres (Drizzle ORM) — device identity + usage quotas for Ask This Page |
@@ -73,9 +75,13 @@ pnpm build    # build all packages + apps
 
 Copy `apps/demo/.env.example` to `apps/demo/.env.local` and fill in:
 
-- `GOOGLE_GENERATIVE_AI_API_KEY`, `PERPLEXITY_API_KEY` — required.
+- `OPENAI_API_KEY` — required at runtime for both AI routes. Keep it server-side only; never prefix it with `NEXT_PUBLIC_` or put it in the extension. The server fixes the model to `gpt-6-luna` and caps response tokens.
 - `DATABASE_URL` — required for the Ask This Page backend. A free [Neon](https://neon.tech) Postgres project works well with the serverless driver already wired up. After setting it, run `pnpm --filter demo db:migrate` to create the `devices`/`usage_daily` tables (schema lives in `apps/demo/src/lib/db/schema.ts`; change it and run `pnpm --filter demo db:generate` to produce a new migration).
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — optional but recommended in production. A free [Upstash](https://upstash.com) Redis database enables real burst rate limiting; without it, only the (still mandatory) daily quota applies.
 - `NEXT_PUBLIC_SITE_URL` — optional in development; set it in production so `metadataBase`, `sitemap.xml`, and `robots.txt` resolve to your real domain instead of the Vercel preview URL.
 
 See `apps/extension/README.md` for the extension's own setup.
+
+For Vercel, set `OPENAI_API_KEY` as a server-side environment variable for the applicable environments, and remove the retired provider variables from the project settings. `turbo.json` passes the key to build tasks without including it in the cache hash because the value is read only by API handlers at request time. Verify the Vercel deployment after updating the project settings; local builds cannot prove the remote environment is configured.
+
+The public chat API accepts at most 20 text messages and 64 KiB of request JSON, caps output at 750 tokens, and applies a 20 requests/minute IP burst limit when Upstash is configured. For a public production deployment, configure Upstash and monitor OpenAI usage; the rate limiter fails open without Redis. The extension retains its separate device authentication and daily quota.

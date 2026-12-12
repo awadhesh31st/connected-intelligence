@@ -1,24 +1,28 @@
 import { streamText, convertToModelMessages, type UIMessage } from "ai";
 import {
   ProviderRegistry,
-  createGoogleProvider,
-  createPerplexityProvider,
+  createOpenAIProvider,
+  OPENAI_MODEL,
 } from "@chatbot/providers";
-import { ContextEngine, createEcommerceContext, createPortfolioContext } from "@chatbot/core/server";
+import {
+  ContextEngine,
+  createEcommerceContext,
+  createPortfolioContext,
+} from "@chatbot/core/server";
 import { products, projects, portfolioOwner } from "@/lib/demo-data";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
-// Register providers
+// The server selects the only supported provider and model. Client hints are ignored.
 const registry = ProviderRegistry.getInstance();
-if (!registry.has("google")) {
-  registry.register("google", createGoogleProvider);
-}
-if (!registry.has("perplexity")) {
-  registry.register("perplexity", createPerplexityProvider);
+if (!registry.has("openai")) {
+  registry.register("openai", createOpenAIProvider);
 }
 
 // Pre-build context engines
 const contexts: Record<string, ContextEngine> = {
-  ecommerce: new ContextEngine(createEcommerceContext("TechStore", { products })),
+  ecommerce: new ContextEngine(
+    createEcommerceContext("TechStore", { products }),
+  ),
   portfolio: new ContextEngine(
     createPortfolioContext(portfolioOwner.name, {
       projects,
@@ -34,41 +38,88 @@ const contexts: Record<string, ContextEngine> = {
         linkedin: portfolioOwner.linkedin,
         github: portfolioOwner.github,
       },
-    })
+    }),
   ),
 };
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const {
-      messages,
-      providerId = "google",
-      modelId = "gemini-2.0-flash",
-      contextType = "ecommerce",
-    } = body as {
-      messages: UIMessage[];
-      providerId?: string;
-      modelId?: string;
-      contextType?: string;
-    };
-
-    if (!messages?.length) {
+    if (Number(request.headers.get("content-length")) > 65_536) {
+      return Response.json({ error: "Request is too large." }, { status: 413 });
+    }
+    const raw = await request.text();
+    if (raw.length > 65_536) {
+      return Response.json({ error: "Request is too large." }, { status: 413 });
+    }
+    let body: { messages?: unknown; contextType?: unknown };
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return Response.json({ error: "Invalid JSON request." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const messages = body.messages;
+    if (
+      !Array.isArray(messages) ||
+      messages.length === 0 ||
+      messages.length > 20
+    ) {
       return Response.json(
-        { error: "No messages provided." },
-        { status: 400 }
+        { error: "Provide between one and twenty messages." },
+        { status: 400 },
       );
     }
-
-    const apiKey =
-      providerId === "google"
-        ? process.env.GOOGLE_GENERATIVE_AI_API_KEY
-        : process.env.PERPLEXITY_API_KEY;
+    if (
+      !messages.every(
+        (message) =>
+          message &&
+          typeof message === "object" &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.id === "string" &&
+          message.id.length <= 128 &&
+          Array.isArray(message.parts) &&
+          message.parts.length <= 20 &&
+          message.parts.every(
+            (part: unknown) =>
+              part &&
+              typeof part === "object" &&
+              "type" in part &&
+              part.type === "text" &&
+              "text" in part &&
+              typeof part.text === "string" &&
+              part.text.length <= 8_000,
+          ),
+      )
+    ) {
+      return Response.json(
+        { error: "Unsupported message format." },
+        { status: 400 },
+      );
+    }
+    const contextType =
+      body.contextType === "portfolio" ? "portfolio" : "ecommerce";
+    const burst = await checkRateLimit(
+      "chat:ip",
+      getClientIp(request),
+      20,
+      "1 m",
+    );
+    if (!burst.allowed) {
+      return Response.json(
+        { error: "Too many requests. Please wait a moment and try again." },
+        { status: 429 },
+      );
+    }
+    const apiKey = process.env.OPENAI_API_KEY;
 
     if (!apiKey) {
       return Response.json(
-        { error: "The AI provider is not configured. Please check the API key." },
-        { status: 503 }
+        {
+          error: "The AI provider is not configured. Please check the API key.",
+        },
+        { status: 503 },
       );
     }
 
@@ -78,20 +129,30 @@ export async function POST(request: Request) {
 
     // Create model from provider registry
     const model = registry.createModel({
-      providerId,
-      modelId,
+      providerId: "openai",
+      modelId: OPENAI_MODEL,
       apiKey,
     });
 
-    const modelMessages = await convertToModelMessages(messages);
+    const modelMessages = await convertToModelMessages(messages as UIMessage[]);
 
     const result = streamText({
       model,
       system: systemPrompt,
       messages: modelMessages,
+      maxOutputTokens: 750,
+      providerOptions: { openai: { reasoningEffort: "none", store: false } },
     });
 
-    return result.toUIMessageStreamResponse();
+    return result.toUIMessageStreamResponse({
+      onError: (error) => {
+        console.error(
+          "[chat/route] Stream failed:",
+          error instanceof Error ? error.name : "UnknownError",
+        );
+        return "The answer could not be generated. Please try again.";
+      },
+    });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "An unexpected error occurred.";
@@ -101,7 +162,7 @@ export async function POST(request: Request) {
     if (lowerMsg.includes("rate limit") || lowerMsg.includes("quota")) {
       return Response.json(
         { error: "Too many requests. Please wait a moment and try again." },
-        { status: 429 }
+        { status: 429 },
       );
     }
     if (
@@ -111,20 +172,23 @@ export async function POST(request: Request) {
     ) {
       return Response.json(
         { error: "Authentication failed. Please check the API configuration." },
-        { status: 401 }
+        { status: 401 },
       );
     }
     if (lowerMsg.includes("not found") || lowerMsg.includes("invalid model")) {
       return Response.json(
-        { error: `Model or provider not found: ${message}` },
-        { status: 404 }
+        { error: "The configured AI model is unavailable." },
+        { status: 404 },
       );
     }
 
-    console.error("[chat/route] Unhandled error:", err);
+    console.error(
+      "[chat/route] Unhandled error:",
+      err instanceof Error ? err.name : "UnknownError",
+    );
     return Response.json(
       { error: "Something went wrong. Please try again." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

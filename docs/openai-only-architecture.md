@@ -1,0 +1,13 @@
+# OpenAI-only architecture
+
+Date: 2026-12-13. Status: implemented locally; production secret and live verification pending.
+
+Both API routes use the private `@chatbot/providers` OpenAI adapter and server-selected `gpt-6-luna` model. `/api/chat` streams UI messages with the existing AI SDK format. `/api/page-qa` continues returning the same validated answer and citation object, behind device authentication, burst checks and daily quota. The React widget no longer sends provider or model hints; the chat endpoint ignores legacy hints from older clients. No key is serialized into the widget or extension bundle.
+
+The model choice follows [OpenAI's current catalog](https://developers.openai.com/api/docs/models/gpt-6-luna): Luna is its cost-focused model and supports both streaming and structured outputs. The adapter uses the Responses API. Both routes request no reasoning effort and disable provider response storage; output limits are 750 tokens for chat and 600 for page answers. The page-answer route still limits prompt chunks and records model usage on success. This reduces cost but may truncate unusually long answers; monitor real traffic before raising limits. The static portfolio context remains available, but the former web-grounded provider behavior is not replaced by a web-search tool.
+
+`OPENAI_API_KEY` is the only provider secret. `turbo.json` declares it in `globalPassThroughEnv` because API handlers read it at request time, so rotating the value does not change build outputs or require a Turborepo cache miss. It is never `NEXT_PUBLIC_`. Do not commit local `.env.local` files. The existing Google and Perplexity credentials must be removed from Vercel only after the OpenAI key is present and the new deployment is verified; removing them before the cutover would break the current production deployment.
+
+The public chat route now rejects malformed, oversized, non-text, or system-role messages and limits output size. It uses the existing Upstash IP burst limiter when configured; that limiter fails open without Redis, so a production public deployment should set Upstash and monitor OpenAI spend. The extension's separate device quota still applies to page Q&A.
+
+Local verification uses synthetic adapter fetch capture, a production Next server with the key deliberately absent, and A11yStream browser contracts with intercepted backend responses. These checks do not prove live OpenAI responses, account model access, real citation quality, or Vercel environment configuration. Those require a Preview deployment with a securely configured key before merging to production.

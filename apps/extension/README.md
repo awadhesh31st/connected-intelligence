@@ -5,10 +5,10 @@ A Chrome extension (Manifest V3) that answers questions about the page you're vi
 ## How it works
 
 1. A content script reads the page into small, labeled chunks (headings, paragraphs, list items, etc).
-2. The side panel sends your question and those chunks to a small backend (`/api/page-qa`), which asks Gemini for a structured answer with citations.
+2. The side panel sends your question and those chunks to a small backend (`/api/page-qa`), which asks OpenAI for a structured answer with citations.
 3. Clicking a citation scrolls to and highlights the exact sentence on the page.
 
-Your Gemini API key lives only on the backend — it's never stored in the extension.
+Your OpenAI API key lives only on the backend — it's never stored in the extension.
 
 There's no sign-in: on first use the extension silently registers itself as an anonymous **device** (`/api/extension/register`) and caches the bearer token it gets back in `chrome.storage.local`, sending it as `Authorization: Bearer <token>` on every question from then on. This is what the backend uses to enforce its per-device daily question quota — see the root `README.md`'s "Ask This Page backend" section for the full design.
 
@@ -23,7 +23,7 @@ pnpm install
 **2. Configure the backend** — copy `apps/demo/.env.example` to `apps/demo/.env.local` and fill in at least:
 
 ```env
-GOOGLE_GENERATIVE_AI_API_KEY=your_key_here
+OPENAI_API_KEY=your_key_here
 DATABASE_URL=your_postgres_connection_string   # e.g. a free Neon project
 ```
 
@@ -105,7 +105,7 @@ Device registration derives its URL from this same endpoint (swapping the path f
 |---|---|
 | "Can't read this page" | You're on a restricted page (`chrome://`, Web Store, PDF viewer). Try a normal page instead. |
 | "Couldn't reach the backend" | Make sure `pnpm --filter demo dev` is running. |
-| "AI provider not configured" | Add `GOOGLE_GENERATIVE_AI_API_KEY` to `apps/demo/.env.local` and restart the backend. |
+| "AI provider not configured" | Add `OPENAI_API_KEY` to `apps/demo/.env.local` and restart the backend. |
 | "Missing or invalid device token" | The extension retries this automatically by re-registering once. If it persists, check that `DATABASE_URL` is set and `pnpm --filter demo db:migrate` has been run. |
 | "Daily limit reached" / "Too many requests" | The device's daily question quota or short-window rate limit was hit — expected behavior under `lib/usage.ts` / `lib/rate-limit.ts`, not a bug. |
 | CORS / fetch blocked | Add the backend's origin to `host_permissions` and rebuild. |

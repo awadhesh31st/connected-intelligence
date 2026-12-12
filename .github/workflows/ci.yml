@@ -33,3 +33,9 @@ jobs:
         run: pnpm lint
       - name: Check changed extension formatting
         run: pnpm format:check
+      - name: Check OpenAI migration formatting
+        run: pnpm format:migration:check
+      - name: Test OpenAI adapter without network
+        run: pnpm test:provider
+      - name: Test production API boundaries without key
+        run: pnpm test:api

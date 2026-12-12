@@ -19,8 +19,8 @@ export const portfolioConfig: ChatbotConfig = {
     },
   }),
   provider: {
-    providerId: "perplexity",
-    modelId: "sonar",
+    providerId: "openai",
+    modelId: "gpt-6-luna",
   },
   theme: {
     colors: {
