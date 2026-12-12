@@ -10,7 +10,10 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ placeholder, disabled }: ChatInputProps) {
-  const { input, setInput, sendMessage, isLoading, stop } = useChatContext();
+  const { input, setInput, sendMessage, isLoading, stop, quota } =
+    useChatContext();
+  const quotaBlocked =
+    quota === null || (quota !== undefined && quota.remaining <= 0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const restoreFocusAfterStop = useRef(false);
 
@@ -24,15 +27,14 @@ export function ChatInput({ placeholder, disabled }: ChatInputProps) {
   useEffect(() => {
     if (textareaRef.current && textareaRef.current.value === input) {
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height =
-        `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
     }
   }, [input]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      if (input.trim() && !isLoading) {
+      if (input.trim() && !isLoading && !quotaBlocked) {
         sendMessage(input);
       }
     }
@@ -40,7 +42,7 @@ export function ChatInput({ placeholder, disabled }: ChatInputProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (input.trim() && !isLoading) {
+    if (input.trim() && !isLoading && !quotaBlocked) {
       sendMessage(input);
     }
   };
@@ -53,14 +55,14 @@ export function ChatInput({ placeholder, disabled }: ChatInputProps) {
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={onKeyDown}
         placeholder={placeholder ?? "Type a message..."}
-        disabled={disabled || isLoading}
+        disabled={disabled || isLoading || quotaBlocked}
         rows={1}
         className="flex-1 resize-none rounded-chatbot border border-chatbot-border bg-chatbot-background px-3 py-2 text-chatbot-base text-chatbot-text placeholder:text-chatbot-text-secondary focus:outline-none focus:ring-2 focus:ring-chatbot-primary disabled:opacity-50"
         aria-label="Chat message input"
       />
       <button
         type="submit"
-        disabled={!input.trim() || isLoading || disabled}
+        disabled={!input.trim() || isLoading || disabled || quotaBlocked}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chatbot bg-chatbot-primary text-chatbot-text-inverse hover:bg-chatbot-primary-hover disabled:opacity-50 transition-colors"
         aria-label="Send message"
       >

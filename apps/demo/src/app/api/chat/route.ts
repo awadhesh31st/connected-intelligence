@@ -10,7 +10,12 @@ import {
   createPortfolioContext,
 } from "@chatbot/core/server";
 import { products, projects, portfolioOwner } from "@/lib/demo-data";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import {
+  getPublicChatIp,
+  publicChatQuota,
+  quotaHeaders,
+  QuotaUnavailableError,
+} from "@/lib/public-chat-quota";
 
 // The server selects the only supported provider and model. Client hints are ignored.
 const registry = ProviderRegistry.getInstance();
@@ -100,18 +105,6 @@ export async function POST(request: Request) {
     }
     const contextType =
       body.contextType === "portfolio" ? "portfolio" : "ecommerce";
-    const burst = await checkRateLimit(
-      "chat:ip",
-      getClientIp(request),
-      20,
-      "1 m",
-    );
-    if (!burst.allowed) {
-      return Response.json(
-        { error: "Too many requests. Please wait a moment and try again." },
-        { status: 429 },
-      );
-    }
     const apiKey = process.env.OPENAI_API_KEY;
 
     if (!apiKey) {
@@ -136,6 +129,20 @@ export async function POST(request: Request) {
 
     const modelMessages = await convertToModelMessages(messages as UIMessage[]);
 
+    // Atomic, persistent reservation before the provider is called. The quota
+    // is shared across tabs, sessions, and serverless instances.
+    const quota = await publicChatQuota(getPublicChatIp(request), true);
+    if (!quota.allowed) {
+      return Response.json(
+        {
+          error:
+            "You have used all demo prompts. Try again when an attempt becomes available.",
+          ...quota,
+        },
+        { status: 429, headers: quotaHeaders(quota) },
+      );
+    }
+
     const result = streamText({
       model,
       system: systemPrompt,
@@ -145,6 +152,7 @@ export async function POST(request: Request) {
     });
 
     return result.toUIMessageStreamResponse({
+      headers: quotaHeaders(quota),
       onError: (error) => {
         console.error(
           "[chat/route] Stream failed:",
@@ -154,6 +162,14 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
+    if (err instanceof QuotaUnavailableError) {
+      return Response.json(
+        {
+          error: "The demo is temporarily unavailable. Please try again later.",
+        },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const message =
       err instanceof Error ? err.message : "An unexpected error occurred.";
 
