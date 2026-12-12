@@ -1,15 +1,19 @@
 import { generateObject } from "ai";
 import { z } from "zod";
-import { ProviderRegistry, createGoogleProvider } from "@chatbot/providers";
+import {
+  ProviderRegistry,
+  createOpenAIProvider,
+  OPENAI_MODEL,
+} from "@chatbot/providers";
 import { ContextEngine, createPageQAContext } from "@chatbot/core/server";
 import { extractBearerToken, verifyDeviceToken } from "@/lib/auth/device-token";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { DAILY_QUESTION_LIMIT, getTodayUsage, recordUsage } from "@/lib/usage";
 
-// Register the Google provider once per module load.
+// Register the only server-side provider once per module load.
 const registry = ProviderRegistry.getInstance();
-if (!registry.has("google")) {
-  registry.register("google", createGoogleProvider);
+if (!registry.has("openai")) {
+  registry.register("openai", createOpenAIProvider);
 }
 
 // Pre-build the page-QA context engine (identity/behavior/instructions are static;
@@ -20,7 +24,9 @@ const pageQAEngine = new ContextEngine(createPageQAContext());
 const pageQASchema = z.object({
   found: z
     .boolean()
-    .describe("Whether the answer could be found in the provided page content."),
+    .describe(
+      "Whether the answer could be found in the provided page content.",
+    ),
   answer: z
     .string()
     .describe("The natural-language answer to the user's question."),
@@ -33,9 +39,9 @@ const pageQASchema = z.object({
         quote: z
           .string()
           .describe(
-            "A short, EXACT verbatim quote copied from the chunk text that supports the answer."
+            "A short, EXACT verbatim quote copied from the chunk text that supports the answer.",
           ),
-      })
+      }),
     )
     .describe("Citations pointing back at the source chunks."),
 });
@@ -74,8 +80,15 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-function json(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
-  return Response.json(body, { status, headers: { ...CORS_HEADERS, ...extraHeaders } });
+function json(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>,
+): Response {
+  return Response.json(body, {
+    status,
+    headers: { ...CORS_HEADERS, ...extraHeaders },
+  });
 }
 
 export function OPTIONS(): Response {
@@ -100,8 +113,11 @@ export async function POST(request: Request): Promise<Response> {
     const device = await verifyDeviceToken(token);
     if (!device) {
       return json(
-        { error: "Missing or invalid device token. Re-install or reload the extension." },
-        401
+        {
+          error:
+            "Missing or invalid device token. Re-install or reload the extension.",
+        },
+        401,
       );
     }
 
@@ -114,7 +130,10 @@ export async function POST(request: Request): Promise<Response> {
       checkRateLimit("page-qa:ip", ip, 30, "1 m"),
     ]);
     if (!deviceLimit.allowed || !ipLimit.allowed) {
-      return json({ error: "Too many requests. Please wait a moment and try again." }, 429);
+      return json(
+        { error: "Too many requests. Please wait a moment and try again." },
+        429,
+      );
     }
 
     // 3. Daily quota (the layer that's always enforced — see lib/usage.ts).
@@ -124,22 +143,27 @@ export async function POST(request: Request): Promise<Response> {
         {
           error: `Daily limit of ${DAILY_QUESTION_LIMIT} questions reached. Try again tomorrow.`,
         },
-        429
+        429,
       );
     }
 
     // 4. Validate the request body.
     const parsed = pageQARequestSchema.safeParse(await request.json());
     if (!parsed.success) {
-      return json({ error: "Invalid request.", details: parsed.error.flatten() }, 400);
+      return json(
+        { error: "Invalid request.", details: parsed.error.flatten() },
+        400,
+      );
     }
     const { question, url, title, chunks } = parsed.data;
 
-    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       return json(
-        { error: "The AI provider is not configured. Please check the API key." },
-        503
+        {
+          error: "The AI provider is not configured. Please check the API key.",
+        },
+        503,
       );
     }
 
@@ -156,8 +180,8 @@ export async function POST(request: Request): Promise<Response> {
     ].join("\n");
 
     const model = registry.createModel({
-      providerId: "google",
-      modelId: "gemini-2.0-flash",
+      providerId: "openai",
+      modelId: OPENAI_MODEL,
       apiKey,
     });
 
@@ -166,6 +190,8 @@ export async function POST(request: Request): Promise<Response> {
       schema: pageQASchema,
       system,
       prompt,
+      maxOutputTokens: 600,
+      providerOptions: { openai: { reasoningEffort: "none", store: false } },
     });
 
     // Only counts against quota on success — a failed/errored call never does.
@@ -174,7 +200,9 @@ export async function POST(request: Request): Promise<Response> {
       outputTokens: modelUsage.outputTokens ?? 0,
     });
 
-    return json(object, 200, { "X-Quota-Remaining": String(usage.remaining - 1) });
+    return json(object, 200, {
+      "X-Quota-Remaining": String(usage.remaining - 1),
+    });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "An unexpected error occurred.";
@@ -183,7 +211,7 @@ export async function POST(request: Request): Promise<Response> {
     if (lowerMsg.includes("rate limit") || lowerMsg.includes("quota")) {
       return json(
         { error: "Too many requests. Please wait a moment and try again." },
-        429
+        429,
       );
     }
     if (
@@ -193,14 +221,17 @@ export async function POST(request: Request): Promise<Response> {
     ) {
       return json(
         { error: "Authentication failed. Please check the API configuration." },
-        401
+        401,
       );
     }
     if (lowerMsg.includes("not found") || lowerMsg.includes("invalid model")) {
-      return json({ error: `Model or provider not found: ${message}` }, 404);
+      return json({ error: "The configured AI model is unavailable." }, 404);
     }
 
-    console.error("[page-qa/route] Unhandled error:", err);
+    console.error(
+      "[page-qa/route] Unhandled error:",
+      err instanceof Error ? err.name : "UnknownError",
+    );
     return json({ error: "Something went wrong. Please try again." }, 500);
   }
 }

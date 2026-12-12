@@ -5,8 +5,8 @@ import { products } from "../lib/demo-data";
 export const ecommerceConfig: ChatbotConfig = {
   context: createEcommerceContext("TechStore", { products }),
   provider: {
-    providerId: "google",
-    modelId: "gemini-2.0-flash",
+    providerId: "openai",
+    modelId: "gpt-6-luna",
   },
   theme: {
     colors: {

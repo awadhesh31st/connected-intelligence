@@ -11,15 +11,10 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.js"
     },
-    "./google": {
-      "types": "./dist/google.d.ts",
-      "import": "./dist/google.mjs",
-      "require": "./dist/google.js"
-    },
-    "./perplexity": {
-      "types": "./dist/perplexity.d.ts",
-      "import": "./dist/perplexity.mjs",
-      "require": "./dist/perplexity.js"
+    "./openai": {
+      "types": "./dist/openai.d.ts",
+      "import": "./dist/openai.mjs",
+      "require": "./dist/openai.js"
     }
   },
   "scripts": {
@@ -30,8 +25,7 @@
   },
   "dependencies": {
     "@chatbot/core": "workspace:*",
-    "@ai-sdk/google": "^3.0.0",
-    "@ai-sdk/perplexity": "^3.0.0",
+    "@ai-sdk/openai": "^3.0.0",
     "ai": "^6.0.0"
   },
   "devDependencies": {

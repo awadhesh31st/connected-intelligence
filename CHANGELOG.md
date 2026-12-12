@@ -2,6 +2,12 @@
 
 Dated, most recent first. Each entry is a short record of what changed, why, and any trade-offs worth remembering. Kept separate from the root `README.md` so that file can stay a pure repository overview.
 
+### 2026-12-13 — OpenAI-only backend migration
+
+- Consolidated streaming chat and structured page answers on a server-selected OpenAI `gpt-6-luna` model, preserving each route's response shape. The browser no longer sends provider/model hints, and the server ignores legacy hints so old clients cannot choose a more expensive model.
+- Removed the Google and Perplexity adapters, dependencies, package exports, and environment examples. The key is read only on the server through `OPENAI_API_KEY`; `turbo.json` passes it through for Vercel without changing build cache hashes.
+- Added a request-size and text-message boundary for chat, capped generated output tokens, and reused the optional Upstash IP burst limiter. Existing extension device auth, daily quotas, and structured citation schema remain in place. Live-provider quality and deployed environment settings still need verification.
+
 ### 2026-12-13 — Extension side-panel accessibility
 
 - Named the Ask This Page composer, added concise loading and answer statuses, exposed errors as alerts with keyboard retry, restored composer focus after requests, and announced successful source highlighting while keeping focus on the source button.

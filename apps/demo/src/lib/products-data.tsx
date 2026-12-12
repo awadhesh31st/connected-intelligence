@@ -57,14 +57,14 @@ const EXTENSION_REPO_URL =
   "https://github.com/awadhesh31st/connected-intelligence/tree/master/apps/extension";
 
 const MapPinIcon = (
-  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
   </svg>
 );
 
 const ChatBubbleIcon = (
-  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
   </svg>
 );
@@ -110,7 +110,7 @@ export const PRODUCTS: Product[] = [
       "Ask follow-up questions in natural language",
       "Every answer cites and highlights its exact source on the page",
       "Works on articles, docs, product pages, policies — any regular webpage",
-      "Runs with your own AI provider key",
+      "Uses a server-side OpenAI key; no key is stored in the extension",
       "Private by design — page content is never stored on our servers",
     ],
     useCases: [
@@ -126,16 +126,16 @@ export const PRODUCTS: Product[] = [
       steps: [
         "Clone the repository and build the extension",
         "Load it as an unpacked extension in Chrome",
-        "Add your Gemini API key in the extension's settings",
+        "Configure the backend OpenAI key and database",
         "Open any webpage and click the icon to start",
       ],
       cta: { label: "Get the Extension", href: EXTENSION_REPO_URL, external: true },
     },
     expectations: [
-      "Answers in a second or two on most pages",
+      "Shows progress while preparing an answer",
       "Clearly tells you when something isn't on the page, instead of guessing",
-      "Keeps your API key and page content private to your chosen AI provider",
-      "Free to use — no account, no subscription",
+      "Keeps the API key on the server; page excerpts are sent to OpenAI for answers",
+      "No sign-in required; daily per-device limits apply",
     ],
     primaryCta: { label: "Get the Extension", href: EXTENSION_REPO_URL, external: true },
   },
@@ -163,14 +163,14 @@ export const PRODUCTS: Product[] = [
     },
     howItWorks: [
       { title: "Define your context", description: "Describe your product, tone, and key facts once." },
-      { title: "Choose an AI provider", description: "Pick Google Gemini or Perplexity Sonar." },
+      { title: "Configure the backend", description: "Set a server-side OpenAI API key." },
       { title: "Drop in the widget", description: "Add the ChatWidget component to your app." },
       { title: "Visitors get instant answers", description: "The assistant answers using your context, live on your site." },
     ],
     features: [
       "Configurable tone, knowledge, and behavior",
       "Theming via CSS variables — matches your brand instantly",
-      "Works with Google Gemini or Perplexity Sonar",
+      "Uses a server-selected OpenAI model",
       "Streaming responses with rich UI cards",
       "Suggested prompts and quick replies built in",
     ],
@@ -194,7 +194,7 @@ export const PRODUCTS: Product[] = [
       "Streams responses in real time, not a long wait for a full reply",
       "Stays within the topics and tone you configure",
       "Matches your brand's colors and shape out of the box",
-      "Works with either Google Gemini or Perplexity Sonar",
+      "Uses OpenAI through the application backend",
     ],
     primaryCta: { label: "Try Live Demo", href: "/ecommerce" },
   },
