@@ -23,6 +23,8 @@ jobs:
         run: corepack enable
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Audit high and critical dependency advisories
+        run: pnpm audit --audit-level high
       - name: Build app, extension, and packages
         run: pnpm build
       - name: Type check

@@ -6,7 +6,8 @@ Dated, most recent first. Each entry is a short record of what changed, why, and
 
 - Added keyboard-operable response cancellation, focus entry and return for the chat dialog, a completion status, and an alert for errors. The streamed message log is quiet while text changes; completion is announced separately. These changes preserve the AI SDK transport and existing provider API.
 - Removed message-bubble fade animation after an axe scan measured transient text contrast below 4.5:1. Darkened the ecommerce user bubble to retain sufficient white-text contrast. Added an accessible mobile backdrop button.
-- Added a focused Biome lint gate and GitHub Actions build/type/lint workflow. The previous root lint command ran zero tasks. A whole-source lint gate remains pending because the pre-existing source has 77 Biome errors. A dependency audit also found pre-existing high and critical advisories and must be resolved before production readiness.
+- Added a focused Biome lint gate and GitHub Actions build/type/lint workflow. The previous root lint command ran zero tasks. A whole-source lint gate remains pending because the pre-existing source has 77 Biome errors.
+- Updated Next, Vite, Turbo, PostCSS, Zod and selected transitive build dependencies. The high/critical dependency audit now passes locally with zero high or critical advisories; eight low/moderate advisories remain. CI enforces `pnpm audit --audit-level high`. The upgrade was checked with the production build, type checks, scoped lint and five real-widget browser contracts.
 - Added a separate A11yStream browser integration guide. No provider credentials, production auth, database, or deployment path was changed.
 
 ### 2026-09-19 — Ask This Page backend: device auth, quotas, and hardening
