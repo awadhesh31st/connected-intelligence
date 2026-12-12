@@ -31,3 +31,5 @@ jobs:
         run: pnpm typecheck
       - name: Lint changed widget surface
         run: pnpm lint
+      - name: Check changed extension formatting
+        run: pnpm format:check

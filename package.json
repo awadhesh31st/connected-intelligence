@@ -5,7 +5,8 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "typecheck": "turbo run typecheck",
-    "lint": "biome lint apps/demo/src/contexts/ecommerce-config.ts packages/ui/src/providers/ChatProvider.tsx packages/ui/src/components/ChatWidget packages/ui/src/components/Feedback/ErrorState.tsx packages/ui/src/components/Input/ChatInput.tsx packages/ui/src/components/Layout/ChatBody.tsx packages/ui/src/components/Message/MessageList.tsx packages/ui/src/components/Message/MessageBubble.tsx",
+    "lint": "biome lint apps/demo/src/contexts/ecommerce-config.ts apps/extension/src/sidepanel/App.tsx apps/extension/src/sidepanel/components/MessageList.tsx apps/extension/src/sidepanel/components/SourceChip.tsx packages/ui/src/providers/ChatProvider.tsx packages/ui/src/components/ChatWidget packages/ui/src/components/Feedback/ErrorState.tsx packages/ui/src/components/Input/ChatInput.tsx packages/ui/src/components/Layout/ChatBody.tsx packages/ui/src/components/Message/MessageList.tsx packages/ui/src/components/Message/MessageBubble.tsx",
+    "format:check": "biome format apps/extension/src/sidepanel/App.tsx apps/extension/src/sidepanel/components/MessageList.tsx apps/extension/src/sidepanel/components/SourceChip.tsx",
     "clean": "turbo run clean"
   },
   "devDependencies": {

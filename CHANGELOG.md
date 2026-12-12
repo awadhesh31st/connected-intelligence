@@ -2,6 +2,12 @@
 
 Dated, most recent first. Each entry is a short record of what changed, why, and any trade-offs worth remembering. Kept separate from the root `README.md` so that file can stay a pure repository overview.
 
+### 2026-12-13 — Extension side-panel accessibility
+
+- Named the Ask This Page composer, added concise loading and answer statuses, exposed errors as alerts with keyboard retry, restored composer focus after requests, and announced successful source highlighting while keeping focus on the source button.
+- Marked decorative loading dots as hidden from assistive technology and raised low-contrast source labels found by an axe scan. The scoped lint gate now covers the changed extension files.
+- Verified a production extension build and a packaged MV3 Playwright run with the real content script and synthetic backend. Actual side-panel-to-page screen reader navigation and live providers remain unverified.
+
 ### 2026-12-12 — Accessible chat widget integration
 
 - Added keyboard-operable response cancellation, focus entry and return for the chat dialog, a completion status, and an alert for errors. The streamed message log is quiet while text changes; completion is announced separately. These changes preserve the AI SDK transport and existing provider API.
