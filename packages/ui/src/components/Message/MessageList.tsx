@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import type { UIMessage } from "ai";
 import { UserMessage } from "./UserMessage";
 import { AssistantMessage } from "./AssistantMessage";
@@ -20,7 +19,7 @@ export function MessageList({ messages }: MessageListProps) {
   if (!messages.length) return null;
 
   return (
-    <div className="flex flex-col gap-3" role="log" aria-label="Chat messages">
+    <div className="flex flex-col gap-3" role="log" aria-label="Chat messages" aria-live="off">
       {messages.map((message) => (
         <div key={message.id}>
           {message.role === "user" ? (

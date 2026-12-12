@@ -7,6 +7,8 @@ A **Turborepo + pnpm** monorepo with two AI products that share the same core pa
 
 Both use **Google Gemini** and **Perplexity Sonar** for AI, called server-side from Next.js API routes.
 
+The chat widget is also validated by a separate, synthetic [A11yStream integration](docs/a11ystream-integration.md). The test tooling is not included in the application runtime.
+
 ## Structure
 
 ```

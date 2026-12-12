@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
+import type React from "react";
+import { useRef, useEffect } from "react";
 import { useChatContext } from "../../providers/ChatProvider";
 
 interface ChatInputProps {
@@ -9,14 +10,22 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ placeholder, disabled }: ChatInputProps) {
-  const { input, setInput, sendMessage, isLoading } = useChatContext();
+  const { input, setInput, sendMessage, isLoading, stop } = useChatContext();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const restoreFocusAfterStop = useRef(false);
 
   useEffect(() => {
-    if (textareaRef.current) {
+    if (!isLoading && restoreFocusAfterStop.current) {
+      restoreFocusAfterStop.current = false;
+      textareaRef.current?.focus();
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (textareaRef.current && textareaRef.current.value === input) {
       textareaRef.current.style.height = "auto";
       textareaRef.current.style.height =
-        Math.min(textareaRef.current.scrollHeight, 120) + "px";
+        `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
     }
   }, [input]);
 
@@ -56,6 +65,7 @@ export function ChatInput({ placeholder, disabled }: ChatInputProps) {
         aria-label="Send message"
       >
         <svg
+          aria-hidden="true"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
           fill="currentColor"
@@ -64,6 +74,18 @@ export function ChatInput({ placeholder, disabled }: ChatInputProps) {
           <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
         </svg>
       </button>
+      {isLoading && (
+        <button
+          type="button"
+          onClick={() => {
+            restoreFocusAfterStop.current = true;
+            stop();
+          }}
+          className="rounded-chatbot border border-chatbot-border px-3 py-2 text-chatbot-base text-chatbot-text"
+        >
+          Stop response
+        </button>
+      )}
     </form>
   );
 }

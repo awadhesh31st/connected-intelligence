@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import type React from "react";
 
 interface MessageBubbleProps {
   role: "user" | "assistant";
@@ -12,7 +12,7 @@ export function MessageBubble({ role, children }: MessageBubbleProps) {
 
   return (
     <div
-      className={`flex ${isUser ? "justify-end" : "justify-start"} animate-chatbot-fade-in`}
+      className={`flex ${isUser ? "justify-end" : "justify-start"}`}
     >
       <div
         className={`max-w-[85%] rounded-chatbot-lg px-4 py-2.5 ${

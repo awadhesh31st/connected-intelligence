@@ -21,7 +21,7 @@ export const ecommerceConfig: ChatbotConfig = {
       text: "#1c1917",
       textSecondary: "#78716c",
       textInverse: "#ffffff",
-      userBubble: "#d97706",
+      userBubble: "#92400e",
       assistantBubble: "#fffbeb",
       error: "#ef4444",
       success: "#22c55e",
