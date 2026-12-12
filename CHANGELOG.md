@@ -2,6 +2,13 @@
 
 Dated, most recent first. Each entry is a short record of what changed, why, and any trade-offs worth remembering. Kept separate from the root `README.md` so that file can stay a pure repository overview.
 
+### 2026-12-12 — Accessible chat widget integration
+
+- Added keyboard-operable response cancellation, focus entry and return for the chat dialog, a completion status, and an alert for errors. The streamed message log is quiet while text changes; completion is announced separately. These changes preserve the AI SDK transport and existing provider API.
+- Removed message-bubble fade animation after an axe scan measured transient text contrast below 4.5:1. Darkened the ecommerce user bubble to retain sufficient white-text contrast. Added an accessible mobile backdrop button.
+- Added a focused Biome lint gate and GitHub Actions build/type/lint workflow. The previous root lint command ran zero tasks. A whole-source lint gate remains pending because the pre-existing source has 77 Biome errors. A dependency audit also found pre-existing high and critical advisories and must be resolved before production readiness.
+- Added a separate A11yStream browser integration guide. No provider credentials, production auth, database, or deployment path was changed.
+
 ### 2026-09-19 — Ask This Page backend: device auth, quotas, and hardening
 
 `/api/page-qa` was a single stateless route with a shared server-side Gemini key, no authentication, no database, and no persisted rate limiting — anyone who extracted the endpoint from the extension bundle could call it directly and run up the API bill. This closes that gap with a backend that's real but stays small enough to actually maintain.

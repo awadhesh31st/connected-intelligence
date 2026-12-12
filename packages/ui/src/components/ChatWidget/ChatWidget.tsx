@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import type React from "react";
+import { useRef } from "react";
 import type { ChatbotConfig } from "@chatbot/core";
 import { ThemeProvider } from "../../providers/ThemeProvider";
 import { useChatWidget } from "../../hooks/useChatWidget";
@@ -14,6 +15,11 @@ interface ChatWidgetProps {
 
 export function ChatWidget({ config, defaultOpen = false }: ChatWidgetProps) {
   const { isOpen, toggle, close } = useChatWidget(defaultOpen);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeAndRestoreFocus = () => {
+    close();
+    triggerRef.current?.focus();
+  };
 
   const position = config.theme?.widget?.position ?? "bottom-right";
   const offset = config.theme?.widget?.offset ?? 24;
@@ -30,8 +36,8 @@ export function ChatWidget({ config, defaultOpen = false }: ChatWidgetProps) {
   return (
     <ThemeProvider theme={config.theme}>
       <div style={positionStyles} className="flex flex-col items-end">
-        <ChatWidgetPanel config={config} isOpen={isOpen} onClose={close} />
-        <ChatWidgetTrigger onClick={toggle} isOpen={isOpen} />
+        <ChatWidgetPanel config={config} isOpen={isOpen} onClose={closeAndRestoreFocus} />
+        <ChatWidgetTrigger triggerRef={triggerRef} onClick={toggle} isOpen={isOpen} />
       </div>
     </ThemeProvider>
   );

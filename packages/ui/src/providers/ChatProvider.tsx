@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useMemo, useState, useCallback } from "react";
+import type React from "react";
+import { createContext, useContext, useMemo, useState, useCallback } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import type { UIMessage } from "ai";
@@ -17,6 +18,7 @@ interface ChatContextValue {
   isLoading: boolean;
   error: Error | undefined;
   errorDismissed: boolean;
+  announcement: string;
   setInput: (input: string) => void;
   sendMessage: (text: string) => void;
   regenerate: () => void;
@@ -45,6 +47,7 @@ export function ChatProvider({ config, children }: ChatProviderProps) {
   const chatState = useChatState({ config });
   const [input, setInput] = useState("");
   const [errorDismissed, setErrorDismissed] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
 
   const transport = useMemo(
     () =>
@@ -57,7 +60,7 @@ export function ChatProvider({ config, children }: ChatProviderProps) {
 
   const chat = useChat({
     transport,
-    onFinish: ({ message }) => {
+    onFinish: ({ message, isAbort, isDisconnect, isError }) => {
       const textContent = message.parts
         .filter((p): p is { type: "text"; text: string } => p.type === "text")
         .map((p) => p.text)
@@ -67,9 +70,13 @@ export function ChatProvider({ config, children }: ChatProviderProps) {
         role: "assistant",
         content: textContent,
       });
+      if (!isAbort && !isDisconnect && !isError) {
+        setAnnouncement("Response complete");
+      }
     },
     onError: (error) => {
       setErrorDismissed(false);
+      setAnnouncement("");
       config.hooks?.onError?.(error);
     },
   });
@@ -82,6 +89,7 @@ export function ChatProvider({ config, children }: ChatProviderProps) {
     (text: string) => {
       if (!text.trim()) return;
       setErrorDismissed(false);
+      setAnnouncement("");
       config.hooks?.onMessageSend?.(text);
       chat.sendMessage({ text });
       setInput("");
@@ -99,18 +107,23 @@ export function ChatProvider({ config, children }: ChatProviderProps) {
       isLoading,
       error: chat.error,
       errorDismissed,
+      announcement,
       setInput,
       sendMessage,
       regenerate: () => {
         setErrorDismissed(false);
+        setAnnouncement("");
         chat.regenerate();
       },
-      stop: () => chat.stop(),
+      stop: () => {
+        chat.stop();
+        setAnnouncement("Response cancelled");
+      },
       dismissError,
       config,
       systemPrompt: chatState.systemPrompt,
     }),
-    [chat.messages, chat.status, chat.error, errorDismissed, input, isLoading, sendMessage, dismissError, chat, config, chatState.systemPrompt]
+    [chat.messages, chat.status, chat.error, errorDismissed, announcement, input, isLoading, sendMessage, dismissError, chat, config, chatState.systemPrompt]
   );
 
   return (
