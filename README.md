@@ -77,11 +77,11 @@ Copy `apps/demo/.env.example` to `apps/demo/.env.local` and fill in:
 
 - `OPENAI_API_KEY` — required at runtime for both AI routes. Keep it server-side only; never prefix it with `NEXT_PUBLIC_` or put it in the extension. The server fixes the model to `gpt-6-luna` and caps response tokens.
 - `DATABASE_URL` — required for the Ask This Page backend. A free [Neon](https://neon.tech) Postgres project works well with the serverless driver already wired up. After setting it, run `pnpm --filter demo db:migrate` to create the `devices`/`usage_daily` tables (schema lives in `apps/demo/src/lib/db/schema.ts`; change it and run `pnpm --filter demo db:generate` to produce a new migration).
-- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — optional but recommended in production. A free [Upstash](https://upstash.com) Redis database enables real burst rate limiting; without it, only the (still mandatory) daily quota applies.
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — required for the public chat demo's persistent IP quota. A free [Upstash](https://upstash.com) Redis database can supply these. The extension's separate daily device quota continues to use Postgres.
 - `NEXT_PUBLIC_SITE_URL` — optional in development; set it in production so `metadataBase`, `sitemap.xml`, and `robots.txt` resolve to your real domain instead of the Vercel preview URL.
 
 See `apps/extension/README.md` for the extension's own setup.
 
 For Vercel, set `OPENAI_API_KEY` as a server-side environment variable for the applicable environments, and remove the retired provider variables from the project settings. `turbo.json` passes the key to build tasks without including it in the cache hash because the value is read only by API handlers at request time. Verify the Vercel deployment after updating the project settings; local builds cannot prove the remote environment is configured.
 
-The public chat API accepts at most 20 text messages and 64 KiB of request JSON, caps output at 750 tokens, and applies a 20 requests/minute IP burst limit when Upstash is configured. For a public production deployment, configure Upstash and monitor OpenAI usage; the rate limiter fails open without Redis. The extension retains its separate device authentication and daily quota.
+The public chat API has a persistent per-IP rolling quota, exposed in the widget. See [the quota design](docs/openai-only-architecture.md#public-demo-quota) for configuration, behavior, and limits. The extension retains its separate device authentication and daily quota.
