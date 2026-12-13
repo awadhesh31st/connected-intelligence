@@ -7,6 +7,7 @@ Dated, most recent first. Each entry is a short record of what changed, why, and
 - Consolidated streaming chat and structured page answers on a server-selected OpenAI `gpt-6-luna` model, preserving each route's response shape. The browser no longer sends provider/model hints, and the server ignores legacy hints so old clients cannot choose a more expensive model.
 - Removed the Google and Perplexity adapters, dependencies, package exports, and environment examples. The key is read only on the server through `OPENAI_API_KEY`; `turbo.json` passes it through for Vercel without changing build cache hashes.
 - Added a request-size and text-message boundary for chat, capped generated output tokens, and reused the optional Upstash IP burst limiter. Existing extension device auth, daily quotas, and structured citation schema remain in place. Live-provider quality and deployed environment settings still need verification.
+- PR #14 merged, and one synthetic production request returned a completed stream naming TechStore. Added a reusable one-request smoke script for the public production host or protected Preview; remote removal of retired provider keys remains pending.
 
 ### 2026-12-13 — Extension side-panel accessibility
 

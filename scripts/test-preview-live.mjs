@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 
-const preview = new URL(process.argv[2] ?? "");
-assert.equal(preview.protocol, "https:");
+const target = new URL(process.argv[2] ?? "");
+assert.equal(target.protocol, "https:");
 assert.ok(
-  preview.hostname.startsWith("connected-intelligence-demo-git-") &&
-    preview.hostname.endsWith("-awadhesh31sts-projects.vercel.app"),
+  target.hostname === "connected-intelligence-demo.vercel.app" ||
+    (target.hostname.startsWith("connected-intelligence-demo-git-") &&
+      target.hostname.endsWith("-awadhesh31sts-projects.vercel.app")),
 );
 const headers = { "content-type": "application/json" };
 if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
   headers["x-vercel-protection-bypass"] =
     process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 }
-const response = await fetch(new URL("/api/chat", preview), {
+const response = await fetch(new URL("/api/chat", target), {
   method: "POST",
   headers,
   body: JSON.stringify({

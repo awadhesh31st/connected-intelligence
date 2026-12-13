@@ -86,4 +86,4 @@ For Vercel, set `OPENAI_API_KEY` as a server-side environment variable for the a
 
 The public chat API accepts at most 20 text messages and 64 KiB of request JSON, caps output at 750 tokens, and applies a 20 requests/minute IP burst limit when Upstash is configured. For a public production deployment, configure Upstash and monitor OpenAI usage; the rate limiter fails open without Redis. The extension retains its separate device authentication and daily quota.
 
-Before merging a provider change, test the Vercel Preview chat with a synthetic question. `pnpm test:preview <preview-url>` checks the streaming response and expected store context. A protected Preview requires a signed-in browser or Vercel's automation bypass secret; the public test script reports this block without revealing credentials. Verify the live model before removing retired provider keys from Vercel.
+For live smoke checks, `pnpm test:live <production-or-preview-url>` checks one synthetic streaming response and expected store context. A protected Preview requires a signed-in browser or Vercel's automation bypass secret; the script reports this block without revealing credentials.
