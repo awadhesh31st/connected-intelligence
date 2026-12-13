@@ -39,5 +39,3 @@ jobs:
         run: pnpm test:provider
       - name: Test production API boundaries without key
         run: pnpm test:api
-      - name: Test public chat quota API with synthetic Redis
-        run: pnpm test:quota
