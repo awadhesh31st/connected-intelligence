@@ -2,11 +2,6 @@
 
 Dated, most recent first. Each entry is a short record of what changed, why, and any trade-offs worth remembering. Kept separate from the root `README.md` so that file can stay a pure repository overview.
 
-### 2026-12-13 — Public chat IP quota
-
-- Added an atomic Upstash Redis rolling quota for public chat, defaulting to five prompts per IP per five hours. The widget shows remaining attempts and the next available time, and disables all submission paths when exhausted.
-- Hashed IP storage keys with an HMAC, made Redis failures deny OpenAI requests, and added a read-only quota endpoint plus API integration checks. Production deployment requires Upstash credentials; shared networks share a quota and rotating IPs remain a limitation.
-
 ### 2026-12-13 — OpenAI-only backend migration
 
 - Consolidated streaming chat and structured page answers on a server-selected OpenAI `gpt-6-luna` model, preserving each route's response shape. The browser no longer sends provider/model hints, and the server ignores legacy hints so old clients cannot choose a more expensive model.

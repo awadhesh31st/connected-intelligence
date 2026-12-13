@@ -1,6 +1,6 @@
 # OpenAI-only architecture
 
-Date: 2026-12-13. Status: OpenAI migration merged; a production synthetic chat request returned HTTP 200 with a completed stream naming TechStore. Public demo quota is on a separate feature branch and needs Upstash before deployment.
+Date: 2026-12-13. Status: implemented locally; production secret and live verification pending.
 
 Both API routes use the private `@chatbot/providers` OpenAI adapter and server-selected `gpt-6-luna` model. `/api/chat` streams UI messages with the existing AI SDK format. `/api/page-qa` continues returning the same validated answer and citation object, behind device authentication, burst checks and daily quota. The React widget no longer sends provider or model hints; the chat endpoint ignores legacy hints from older clients. No key is serialized into the widget or extension bundle.
 
@@ -8,12 +8,6 @@ The model choice follows [OpenAI's current catalog](https://developers.openai.co
 
 `OPENAI_API_KEY` is the only provider secret. `turbo.json` declares it in `globalPassThroughEnv` because API handlers read it at request time, so rotating the value does not change build outputs or require a Turborepo cache miss. It is never `NEXT_PUBLIC_`. Do not commit local `.env.local` files. The existing Google and Perplexity credentials must be removed from Vercel only after the OpenAI key is present and the new deployment is verified; removing them before the cutover would break the current production deployment.
 
-The public chat route rejects malformed, oversized, non-text, or system-role messages and limits output size. The extension's separate device quota still applies to page Q&A.
+The public chat route now rejects malformed, oversized, non-text, or system-role messages and limits output size. It uses the existing Upstash IP burst limiter when configured; that limiter fails open without Redis, so a production public deployment should set Upstash and monitor OpenAI spend. The extension's separate device quota still applies to page Q&A.
 
-## Public demo quota
-
-The public chat feature branch reserves one prompt atomically in Upstash Redis before an OpenAI request. The default allowance is five prompts per IP in a rolling five-hour window. `PUBLIC_CHAT_PROMPT_LIMIT` and `PUBLIC_CHAT_WINDOW_HOURS` override those values. A Lua sorted-set script prunes expired reservations, checks the count, and records an allowed prompt in one Redis operation. The quota status endpoint does not consume an attempt. It returns the remaining count and the exact first availability time; the widget disables submission at zero and refreshes status at that time. IPs are HMAC-hashed with the Redis token before use as storage keys. Vercel overwrites `X-Forwarded-For` at its edge; the chat API trusts this header only when `VERCEL=1` and refuses requests without a usable address. Shared networks share an allowance, and IP changes can evade an IP-only limit.
-
-`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are required for public chat when this branch deploys. Missing or failing storage returns HTTP 503 without calling OpenAI. The Redis key expires after the window. The status endpoint is uncached and should be protected by edge bot controls if high volume drives Redis cost. The quota's GET and POST responses carry `X-Quota-Limit`, `X-Quota-Remaining`, and `X-Quota-Next-At`; blocked POSTs also carry `Retry-After`. Automated tests use synthetic Redis responses and verify API integration, but real Redis EVAL execution and the deployed environment still require Preview validation before merging.
-
-Local verification uses synthetic adapter fetch capture, a production Next server with the key deliberately absent, and A11yStream browser contracts with intercepted backend responses. A production synthetic ecommerce chat request also verified one live OpenAI stream. Real page answer quality, live extension behavior, and Vercel environment cleanup remain unverified.
+Local verification uses synthetic adapter fetch capture, a production Next server with the key deliberately absent, and A11yStream browser contracts with intercepted backend responses. These checks do not prove live OpenAI responses, account model access, real citation quality, or Vercel environment configuration. Those require a Preview deployment with a securely configured key before merging to production.
