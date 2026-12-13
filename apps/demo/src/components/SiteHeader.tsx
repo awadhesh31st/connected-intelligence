@@ -13,6 +13,7 @@ interface NavLink {
 const NAV_LINKS: NavLink[] = [
   { label: "Products", href: "/products" },
   { label: "Portfolio", href: "/portfolio" },
+  { label: "A11yStream", href: "/a11ystream" },
   {
     label: "Docs",
     href: "https://github.com/awadhesh31st/connected-intelligence",
@@ -37,7 +38,9 @@ function NavAnchor({
   className: string;
   onClick?: () => void;
 }) {
-  const stateClass = active ? "text-black font-semibold" : "text-black/50 hover:text-black";
+  const stateClass = active
+    ? "text-black font-semibold"
+    : "text-black/65 hover:text-black";
   if (!link.external) {
     return (
       <Link
@@ -80,7 +83,10 @@ export function SiteHeader({ secondary }: { secondary?: ReactNode }) {
   return (
     <nav className="sticky top-0 z-50 bg-[#F6F1E8]/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4 sm:py-5">
-        <Link href="/" className="text-lg font-bold tracking-tight text-black flex items-center gap-1">
+        <Link
+          href="/"
+          className="text-lg font-bold tracking-tight text-black flex items-center gap-1"
+        >
           Connected
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#CDA9EE]" />
           Intelligence
@@ -100,18 +106,41 @@ export function SiteHeader({ secondary }: { secondary?: ReactNode }) {
         <div className="flex items-center gap-3">
           {/* Mobile hamburger */}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-2 -mr-2 text-black/50 hover:text-black transition-colors"
             aria-label="Toggle menu"
             aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+              <svg
+                aria-hidden="true"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18 18 6M6 6l12 12"
+                />
               </svg>
             ) : (
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" />
+              <svg
+                aria-hidden="true"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3.75 9h16.5m-16.5 6.75h16.5"
+                />
               </svg>
             )}
           </button>

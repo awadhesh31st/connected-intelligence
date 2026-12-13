@@ -2,6 +2,12 @@
 
 Dated, most recent first. Each entry is a short record of what changed, why, and any trade-offs worth remembering. Kept separate from the root `README.md` so that file can stay a pure repository overview.
 
+### 2026-12-13 — A11yStream showcase and visit counter
+
+- Added a Connected Intelligence `/a11ystream` showcase with a subtle counter, navigation links, and an explanation of the tested interaction behavior. The page stays static and loads its count after render.
+- Reused Upstash Redis for an aggregated count and 30-minute HMAC-hashed IP deduplication marker. Same-origin and basic bot checks reject obvious automated inflation; rotating IPs or convincing browser bots remain limitations. The counter shows unavailable when storage is missing rather than inventing a number.
+- Added synthetic Redis API integration and a browser accessibility scan; shared navigation and footer contrast were raised after axe found low-contrast text.
+
 ### 2026-12-13 — OpenAI-only backend migration
 
 - Consolidated streaming chat and structured page answers on a server-selected OpenAI `gpt-6-luna` model, preserving each route's response shape. The browser no longer sends provider/model hints, and the server ignores legacy hints so old clients cannot choose a more expensive model.

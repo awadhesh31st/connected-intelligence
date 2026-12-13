@@ -82,6 +82,8 @@ Copy `apps/demo/.env.example` to `apps/demo/.env.local` and fill in:
 
 See `apps/extension/README.md` for the extension's own setup.
 
+The `/a11ystream` showcase explains the separate accessibility testing project and displays a persistent, filtered visit count. It uses the existing Upstash Redis connection; see [view counter design](docs/showcase-views.md).
+
 For Vercel, set `OPENAI_API_KEY` as a server-side environment variable for the applicable environments, and remove the retired provider variables from the project settings. `turbo.json` passes the key to build tasks without including it in the cache hash because the value is read only by API handlers at request time. Verify the Vercel deployment after updating the project settings; local builds cannot prove the remote environment is configured.
 
 The public chat API accepts at most 20 text messages and 64 KiB of request JSON, caps output at 750 tokens, and applies a 20 requests/minute IP burst limit when Upstash is configured. For a public production deployment, configure Upstash and monitor OpenAI usage; the rate limiter fails open without Redis. The extension retains its separate device authentication and daily quota.
